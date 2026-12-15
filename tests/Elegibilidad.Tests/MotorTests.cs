@@ -283,6 +283,29 @@ public class ConvocatoriasFiaTests
         Assert.Equal(esperado, ConvocatoriasFia.Resolver(V, ConContenido($"<p>CIERRE: {cierre}</p>"), new DateOnly(2027, 4, 30)).Texto);
 
     [Fact]
+    public void No_muestra_abierta_la_convocatoria_si_el_dia_de_inicio_esta_partido_por_una_etiqueta()
+    {
+        var lista = ConContenido("<p><strong>INICIO</strong>: <strong>1</strong>3 de mayo de 2026</p>" +
+            "<p><strong>CIERRE:</strong> <strong>28</strong> de julio de 2026, a las 15:00 horas</p>");
+        Assert.Equal("La postulación abre el 13-05-2026.", ConvocatoriasFia.Resolver(V, lista, new DateOnly(2026, 5, 10)).Texto);
+    }
+
+    [Fact]
+    public void Lee_el_dia_de_cierre_partido_entre_etiquetas_de_formato()
+    {
+        var c = ConContenido("<p>CIERRE: <b>2</b><span class='dia'><em>8</em></span> de julio de 2026 a las 15:00 horas</p>").Single();
+        Assert.Equal(new DateOnly(2026, 7, 28), c.Cierre);
+        Assert.Equal("15:00", c.HoraCierre);
+    }
+
+    [Theory]
+    [InlineData("<br>")]
+    [InlineData("</p><p>")]
+    [InlineData(" ")]
+    public void No_une_cifras_separadas_por_un_salto_o_un_espacio(string separador) =>
+        Assert.Null(ConContenido($"<p>INICIO: 1{separador}3 de mayo de 2026</p>").Single().Inicio);
+
+    [Fact]
     public void Lee_la_fecha_y_la_hora_con_espacio_antes_de_los_dos_puntos_de_cierre()
     {
         var c = ConContenido("<p>CIERRE : 27 de agosto de 2026 a las 15:00 horas</p>").Single();

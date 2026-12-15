@@ -25,6 +25,8 @@ public static partial class ConvocatoriasFia
     [GeneratedRegex(@"FORMA DE POSTULACI[ÓO]N.*?(https?://[^\s<>""']+)", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex UrlRx();
     [GeneratedRegex(@"<(script|style)[^>]*>.*?</\1>", RegexOptions.Singleline | RegexOptions.IgnoreCase)] private static partial Regex ScriptRx();
     [GeneratedRegex(@"<[^>]+>")] private static partial Regex TagRx();
+    [GeneratedRegex(@"(?<=\d)(?:</?(?:strong|b|em|i|span)(?:\s[^>]*)?>)+(?=\d)", RegexOptions.IgnoreCase)]
+    private static partial Regex FormatoEntreCifrasRx();
     [GeneratedRegex(@"\s+")] private static partial Regex EspaciosRx();
     [GeneratedRegex(@"<h[1-6][^>]*>(.*?)</h[1-6]>", RegexOptions.Singleline | RegexOptions.IgnoreCase)] private static partial Regex EncabezadoRx();
 
@@ -65,14 +67,15 @@ public static partial class ConvocatoriasFia
             string Texto(string a, string b) => e.TryGetProperty(a, out var x) && x.TryGetProperty(b, out var y) ? y.GetString() ?? "" : "";
             var titulo = WebUtility.HtmlDecode(TagRx().Replace(Texto("title", "rendered"), "")).Trim();
             var html = ScriptRx().Replace(Texto("content", "rendered"), " ");
-            var texto = EspaciosRx().Replace(WebUtility.HtmlDecode(TagRx().Replace(html, " ")), " ");
+            // En «<strong>1</strong>3» el formato no separa las cifras. Los saltos y los espacios sí.
+            var fechas = Limpio(FormatoEntreCifrasRx().Replace(html, ""));
             // Con ampliación de plazo hay más de un cierre: vale la fecha más tardía (si se repite, la última publicada), con su hora.
-            var cierre = CierreRx().Matches(texto).Select(x => (Fecha: Fecha(x), Hora: x.Groups[4].Success ? x.Groups[4].Value.Replace('.', ':') : null))
+            var cierre = CierreRx().Matches(fechas).Select(x => (Fecha: Fecha(x), Hora: x.Groups[4].Success ? x.Groups[4].Value.Replace('.', ':') : null))
                 .Where(x => x.Fecha is not null).OrderBy(x => x.Fecha).LastOrDefault();
-            var url = UrlRx().Match(texto) is { Success: true } m ? m.Groups[1].Value.TrimEnd('.', ',', ')') : null;
+            var url = UrlRx().Match(Limpio(html)) is { Success: true } m ? m.Groups[1].Value.TrimEnd('.', ',', ')') : null;
             if (url is not null && !EnlaceOficial.Es(url, "fia.cl")) url = null;
             res.Add(new ConvocatoriaFia(titulo, e.TryGetProperty("slug", out var s) ? s.GetString() ?? "" : "", e.TryGetProperty("link", out var l) ? l.GetString() ?? "" : "",
-                Fecha(InicioRx().Match(texto)), cierre.Fecha, url, Secciones(html)) { HoraCierre = cierre.Hora });
+                Fecha(InicioRx().Match(fechas)), cierre.Fecha, url, Secciones(html)) { HoraCierre = cierre.Hora });
         }
         return res;
     }
