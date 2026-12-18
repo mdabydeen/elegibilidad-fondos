@@ -80,6 +80,10 @@ public static partial class ConvocatoriasFia
         return res;
     }
 
+    /// <summary>¿Esta convocatoria es del programa descrito por la ventana? Se busca alguna de las claves en la dirección (slug) o el título.</summary>
+    public static bool Coincide(ConvocatoriaFia c, Ventana v) =>
+        (v.Claves ?? []).Any(k => (c.Slug + " " + c.Titulo).ToLowerInvariant().Contains(k.ToLowerInvariant()));
+
     /// <summary>
     /// Estado de un programa de tipo «fia»: se busca la convocatoria cuyo título o dirección contiene alguna de las claves y se compara con <paramref name="hoy"/> (hora de Chile).
     /// El cierre vale hasta el final de ese día. Sin lista (no se pudo consultar) o sin convocatoria encontrada el estado es «Desconocida»: no se marca como cerrado por no haber podido mirar.
@@ -87,8 +91,7 @@ public static partial class ConvocatoriasFia
     public static EstadoPlazo Resolver(Ventana v, IReadOnlyList<ConvocatoriaFia>? lista, DateOnly hoy)
     {
         if (lista is null) return new(EstadoPostulacion.Desconocida, "No pudimos consultar hoy las convocatorias de FIA. Confirma las fechas en su sitio.", []);
-        var claves = (v.Claves ?? []).Select(k => k.ToLowerInvariant()).ToList();
-        var c = lista.Where(x => x.Cierre is not null && claves.Any(k => (x.Slug + " " + x.Titulo).ToLowerInvariant().Contains(k)))
+        var c = lista.Where(x => x.Cierre is not null && Coincide(x, v))
                      .OrderByDescending(x => x.Cierre).FirstOrDefault();
         if (c is null) return new(EstadoPostulacion.Desconocida, "No encontramos esta convocatoria en el sitio de FIA.", []);
         var enlaces = new List<Enlace>();
