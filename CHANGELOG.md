@@ -24,6 +24,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - `ConvocatoriasFia` muestra la hora de cierre que dice la convocatoria (nueva propiedad `HoraCierre`) en vez de afirmar siempre «a las 15:00»; si el texto no dice la hora, no se muestra ninguna.
 
 ### Documentación
+- CONTRIBUTING: se pide no dejar líneas de coautoría ni firmas de herramientas en los *commits* ni en la descripción del *pull request*; en el historial solo figuran personas como autoras (`82b5b31`).
 - README: insignias bajo el título (Pruebas, Vigencia, Licencia MIT, .NET 8).
 - README y flujo «Vigencia»: GitHub desactiva la alerta semanal tras 60 días sin actividad en el repositorio; se explica cómo reactivarla.
 - README: salida real del ejemplo de uso.
