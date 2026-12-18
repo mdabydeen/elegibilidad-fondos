@@ -23,4 +23,6 @@ dotnet test
 ```
 Debe pasar todo. Envía un *pull request* pequeño y descrito: qué cambia y por qué. La rama `main` está protegida: el propietario del proyecto revisa y aprueba cada cambio, y el CI debe estar en verde. Al enviarlo aceptas que tu aporte se publique bajo la licencia MIT del proyecto.
 
+En el historial del repositorio solo figuran personas como autoras. No dejes líneas `Co-Authored-By` de herramientas ni firmas del tipo «Generated with …» en el mensaje de tus *commits* ni en la descripción del *pull request*; si tu herramienta las agrega, quítalas antes de enviar.
+
 Ver también el [código de conducta](CODE_OF_CONDUCT.md).
