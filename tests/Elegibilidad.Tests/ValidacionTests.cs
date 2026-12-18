@@ -40,6 +40,17 @@ public class ValidacionTests
     }
 
     [Fact]
+    public void Se_rechaza_una_apertura_del_catalogo_posterior_a_su_revision()
+    {
+        string ConVentana(string abre) =>
+            "[" + Prog().Replace("\"reglas\":[]", "\"reglas\":[],\"ventana\":{\"tipo\":\"fechas\",\"abre\":\"" + abre + "\",\"cierra\":\"2027-04-30\"}") + "]";
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(ConVentana("2027-03-15")));
+        Assert.Contains("p1", ex.Message);
+        Assert.Contains("2027-03-15", ex.Message);
+        MotorElegibilidad.DesdeJson(ConVentana("2026-10-20")); // el mismo día de la revisión se acepta
+    }
+
+    [Fact]
     public void Todos_los_campos_del_catalogo_real_son_conocidos()
     {
         var motor = CatalogoFondos.Cargar(); // si hubiera un campo desconocido, Cargar() ya habría fallado

@@ -54,6 +54,12 @@ public record ResultadoRegla(Regla Regla, Veredicto Veredicto);
 
 public record ResultadoPrograma(Programa Programa, Veredicto Veredicto, int Afinidad, IReadOnlyList<ResultadoRegla> Reglas)
 {
+    /// <summary>
+    /// Convocatorias que empiezan después de la revisión del programa (ver <see cref="AvisoBases"/>). No cambian el veredicto: avisan que las reglas pueden estar desactualizadas.
+    /// Vacía si se evaluó sin convocatorias. Cada aviso dice qué convocatoria y qué región lo activan; quien lo muestre decide cómo tratar una convocatoria de otra región.
+    /// </summary>
+    public IReadOnlyList<AvisoBases> BasesPosteriores { get; init; } = [];
+
     /// <summary>Lo que le falta a la empresa para calificar (reglas que no cumple o que no se pudieron comprobar).</summary>
     public IEnumerable<ResultadoRegla> Faltantes => Reglas.Where(r => r.Veredicto != Veredicto.Cumple);
 
@@ -109,7 +115,10 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
         foreach (var p in lista)
         {
             if (!ids.Add(p.Id)) throw new InvalidDataException($"Programa repetido en el catálogo: {p.Id}.");
-            if (!DateOnly.TryParse(p.Revisado, out _)) throw new InvalidDataException($"Fecha de revisión inválida en {p.Id}: «{p.Revisado}».");
+            if (!DateOnly.TryParse(p.Revisado, out var revisado)) throw new InvalidDataException($"Fecha de revisión inválida en {p.Id}: «{p.Revisado}».");
+            // Una apertura escrita en el catálogo después de su revisión es una convocatoria cuyas bases nadie comparó con las reglas.
+            if (DateOnly.TryParse(p.Ventana?.Abre, out var abre) && abre > revisado)
+                throw new InvalidDataException($"En {p.Id} la convocatoria abre el {abre:yyyy-MM-dd}, después de la revisión ({p.Revisado}): revisa las reglas contra sus bases y actualiza «revisado».");
             // Un programa sin requisitos que se puedan medir con el perfil (por ejemplo, uno de acompañamiento municipal sin dinero) puede tener la lista vacía: su ficha explica lo que se exige.
             var reglas = new HashSet<string>(StringComparer.Ordinal);
             foreach (var r in p.Reglas)
@@ -158,6 +167,10 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
         }
         return propia;
     }
+
+    /// <summary>Igual que <see cref="Evaluar(Programa, Perfil)"/>, y además marca en <see cref="ResultadoPrograma.BasesPosteriores"/> las convocatorias posteriores a la revisión.</summary>
+    public ResultadoPrograma Evaluar(Programa p, Perfil perfil, IEnumerable<ConvocatoriaFechada> convocatorias) =>
+        Evaluar(p, perfil) with { BasesPosteriores = AvisosBases.Calcular(p, convocatorias) };
 
     public ResultadoPrograma Evaluar(Programa p, Perfil perfil)
     {

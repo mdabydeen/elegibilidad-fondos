@@ -6,6 +6,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Agregado
+- `ResultadoPrograma.BasesPosteriores`: avisa cuando una convocatoria empieza después de la revisión del programa, con la convocatoria y la región que lo activan, para «Cumple», «NoCumple» y «PorConfirmar» por igual y sin cambiar el veredicto. Las fechas entran como dato (`ConvocatoriaFechada`), desde `AvisosBases.DesdeSercotec`, `AvisosBases.DesdeFia` o guardadas por quien usa la biblioteca (#4).
+- El catálogo rechaza al cargarse una fecha `abre` posterior a la revisión del programa (#4).
+- `ConvocatoriasFia.Coincide`, el criterio con que `Resolver` reconoce la convocatoria de un programa, ahora público.
+
 ### Corregido
 - FIA reconoce el día de inicio o cierre aunque una etiqueta de formato separe sus cifras. Antes podía mostrar una convocatoria abierta antes de tiempo.
 - `ConvocatoriasFia` reconoce la fecha y la hora de cierre aunque haya un espacio antes de los dos puntos en «CIERRE :».
