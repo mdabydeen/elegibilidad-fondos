@@ -12,6 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - `ConvocatoriasFia.Coincide`, el criterio con que `Resolver` reconoce la convocatoria de un programa, ahora público.
 
 ### Corregido
+- `ConvocatoriasFia.Parsear` ya no lanza una excepción por una fecha que no existe («31 de junio», «0 de junio»): esa fecha se lee como ilegible y el resto de la lista se conserva. También reconoce «setiembre» como septiembre; antes dejaba el inicio o el cierre sin fecha.
 - FIA reconoce el día de inicio o cierre aunque una etiqueta de formato separe sus cifras. Antes podía mostrar una convocatoria abierta antes de tiempo.
 - `ConvocatoriasFia` reconoce la fecha y la hora de cierre aunque haya un espacio antes de los dos puntos en «CIERRE :».
 - `ConvocatoriasFia` reconoce también la fecha de inicio aunque haya un espacio antes de los dos puntos en «INICIO :». Sin esto, una convocatoria con el cierre legible se mostraba abierta antes de abrir.
