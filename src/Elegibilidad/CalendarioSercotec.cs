@@ -26,7 +26,7 @@ public static partial class CalendarioSercotec
     [GeneratedRegex(@"class=""instrumento"">([^<]*)<")] private static partial Regex InstrumentoRx();
     [GeneratedRegex(@"class=""region"">([^<]*)<")] private static partial Regex RegionRx();
 
-    /// <summary>Solo se leen los bloques «en postulación» y «próximas»; los de actividades (charlas, talleres) no son convocatorias. Un enlace de postulación que no sea https de sercotec.cl se descarta.</summary>
+    /// <summary>Solo se leen los bloques «en postulación» y «próximas»; los de actividades (charlas, talleres) no son convocatorias. Un enlace de postulación que no sea https de sercotec.cl se descarta, pero la convocatoria se conserva como abierta con <c>UrlPostular</c> vacío.</summary>
     public static IReadOnlyList<ConvocatoriaSercotec> Parsear(string html)
     {
         var res = new List<ConvocatoriaSercotec>();
@@ -44,7 +44,7 @@ public static partial class CalendarioSercotec
                 var titulo = TituloRx().Match(li);
                 if (!titulo.Success) continue;
                 var url = abierta && PostularRx().IsMatch(li) ? UrlPostularRx().Match(li).Groups[1].Value : "";
-                if (abierta && !EnlaceOficial.Es(url, "sercotec.cl")) continue;
+                if (abierta && !EnlaceOficial.Es(url, "sercotec.cl")) url = "";   // la convocatoria sigue abierta, sin enlace
                 var inicio = InicioRx().Match(li);
                 res.Add(new ConvocatoriaSercotec(WebUtility.HtmlDecode(titulo.Groups[1].Value).Trim(), WebUtility.HtmlDecode(InstrumentoRx().Match(li).Groups[1].Value).Trim(),
                     WebUtility.HtmlDecode(RegionRx().Match(li).Groups[1].Value).Trim(), inicio.Success ? inicio.Groups[1].Value.Trim() : "", url, abierta));
@@ -99,8 +99,12 @@ public static partial class CalendarioSercotec
         var mias = calendario.Where(c => Coincide(c, v)).ToList();
         var abiertas = mias.Where(c => c.Abierta).ToList();
         if (abiertas.Count > 0)
-            return new(EstadoPostulacion.Abierta, $"Hay {abiertas.Count} convocatoria(s) abierta(s) en el calendario oficial de Sercotec.",
-                abiertas.Select(c => new Enlace($"Postular · {c.Region}" + (c.Titulo.Length > 0 ? $" · {c.Titulo}" : ""), c.UrlPostular)).ToList());
+        {
+            var conEnlace = abiertas.Where(c => c.UrlPostular.Length > 0).ToList();
+            var aviso = conEnlace.Count < abiertas.Count ? " Confirma en el sitio de Sercotec cómo postular a las que no tienen enlace." : "";
+            return new(EstadoPostulacion.Abierta, $"Hay {abiertas.Count} convocatoria(s) abierta(s) en el calendario oficial de Sercotec.{aviso}",
+                conEnlace.Select(c => new Enlace($"Postular · {c.Region}" + (c.Titulo.Length > 0 ? $" · {c.Titulo}" : ""), c.UrlPostular)).ToList());
+        }
         var proxima = mias.FirstOrDefault(c => !c.Abierta);
         if (proxima is not null)
             return new(EstadoPostulacion.Proxima, $"Próxima convocatoria: abre el {proxima.Inicio} ({proxima.Region}).", []);

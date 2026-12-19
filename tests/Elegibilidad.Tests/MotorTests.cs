@@ -160,7 +160,7 @@ public class CalendarioSercotecTests
     public void Lee_convocatorias_abiertas_y_proximas_y_descarta_actividades_y_enlaces_ajenos()
     {
         var c = CalendarioSercotec.Parsear(Html);
-        Assert.Equal(2, c.Count);
+        Assert.Equal(3, c.Count);   // la abierta con enlace inválido se conserva, sin enlace
         Assert.Contains(c, x => x.Abierta && x.Region == "Región de Los Lagos" && x.UrlPostular == "https://www.sercotec.cl/convocatoria/crece-region-x");
         Assert.DoesNotContain(c, x => x.UrlPostular.Contains("evil"));
         Assert.DoesNotContain(c, x => x.Titulo.StartsWith("Taller"));
@@ -177,7 +177,10 @@ public class CalendarioSercotecTests
     [Fact]
     public void Crece_no_se_confunde_con_Crece_Sostenible()
     {
-        Assert.Equal(EstadoPostulacion.Cerrada, CalendarioSercotec.Resolver(V("sercotec-crece-sostenible"), CalendarioSercotec.Parsear(Html)).Estado); // su único aviso tenía un enlace inválido
+        var sostenible = CalendarioSercotec.Resolver(V("sercotec-crece-sostenible"), CalendarioSercotec.Parsear(Html));
+        Assert.Equal(EstadoPostulacion.Abierta, sostenible.Estado);   // su aviso tenía un enlace inválido: abierta, sin enlace
+        Assert.Empty(sostenible.Enlaces);
+        Assert.Equal("https://www.sercotec.cl/convocatoria/crece-region-x", Assert.Single(CalendarioSercotec.Resolver(V("sercotec-crece"), CalendarioSercotec.Parsear(Html)).Enlaces).Url);
     }
 
     [Fact]
@@ -201,7 +204,7 @@ public class CalendarioSercotecTests
     {
         var json = System.Text.Json.JsonSerializer.Serialize(new { Codigo = 1, Mensaje = "", data = Html });
         var leidas = CalendarioSercotec.Parsear(json);
-        Assert.Equal(2, leidas.Count);
+        Assert.Equal(3, leidas.Count);
         Assert.Equal(CalendarioSercotec.Parsear(Html), leidas);
     }
 
@@ -230,7 +233,7 @@ public class CalendarioSercotecTests
     public void Solo_se_acepta_un_enlace_de_postulacion_del_dominio_de_Sercotec(string url, bool aceptado)
     {
         var html = $"<b>CONVOCATORIAS EN POSTULACI&#211;N</b><ul><li><a href=\"x\">CRECE</a><p onclick=\"window.open('{url}')\" class=\"postular\">Postular</p></li></ul>";
-        Assert.Equal(aceptado, CalendarioSercotec.Parsear(html).Any());
+        Assert.Equal(aceptado ? url : "", Assert.Single(CalendarioSercotec.Parsear(html)).UrlPostular);   // un enlace que no pasa el filtro no se muestra
     }
 }
 
