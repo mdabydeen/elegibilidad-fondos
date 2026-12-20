@@ -52,8 +52,11 @@ public static partial class ConvocatoriasFia
     private static DateOnly? Fecha(Match m)
     {
         if (!m.Success) return null;
-        var mes = Array.IndexOf(Meses, m.Groups[2].Value.ToLowerInvariant());
-        return mes >= 0 && int.TryParse(m.Groups[1].Value, out var d) && int.TryParse(m.Groups[3].Value, out var y) ? new DateOnly(y, mes + 1, d) : null;
+        var nombre = m.Groups[2].Value.ToLowerInvariant();
+        var mes = Array.IndexOf(Meses, nombre == "setiembre" ? "septiembre" : nombre); // «setiembre» también es válido y se usa en Chile
+        // Un día que el mes no tiene («31 de junio», «0 de junio») es una fecha ilegible: no debe lanzar y perder toda la lista.
+        return mes >= 0 && int.TryParse(m.Groups[1].Value, out var d) && int.TryParse(m.Groups[3].Value, out var y) && y is >= 1 and <= 9999 && d >= 1 && d <= DateTime.DaysInMonth(y, mes + 1)
+            ? new DateOnly(y, mes + 1, d) : null;
     }
 
     /// <summary>Interpreta la respuesta JSON (una lista de convocatorias con <c>title.rendered</c>, <c>slug</c>, <c>link</c> y <c>content.rendered</c>).</summary>
