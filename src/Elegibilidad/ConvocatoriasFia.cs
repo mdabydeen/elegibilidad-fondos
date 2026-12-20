@@ -94,8 +94,13 @@ public static partial class ConvocatoriasFia
     public static EstadoPlazo Resolver(Ventana v, IReadOnlyList<ConvocatoriaFia>? lista, DateOnly hoy)
     {
         if (lista is null) return new(EstadoPostulacion.Desconocida, "No pudimos consultar hoy las convocatorias de FIA. Confirma las fechas en su sitio.", []);
+        // Con más de una convocatoria del programa: primero la abierta hoy (la que cierra antes), después la próxima que abre antes y,
+        // si no hay ninguna, la que cerró más recientemente.
         var c = lista.Where(x => x.Cierre is not null && Coincide(x, v))
-                     .OrderByDescending(x => x.Cierre).FirstOrDefault();
+                     .OrderBy(x => x.Inicio is { } i && hoy < i ? 1 : hoy <= x.Cierre!.Value ? 0 : 2)
+                     .ThenBy(x => x.Inicio is { } i && hoy < i ? (DateOnly?)i : null)
+                     .ThenBy(x => hoy <= x.Cierre!.Value ? x.Cierre : null)
+                     .ThenByDescending(x => x.Cierre).FirstOrDefault();
         if (c is null) return new(EstadoPostulacion.Desconocida, "No encontramos esta convocatoria en el sitio de FIA.", []);
         var enlaces = new List<Enlace>();
         if (c.UrlPostulacion is not null) enlaces.Add(new Enlace("Ir a postular en la plataforma de FIA", c.UrlPostulacion));
