@@ -12,6 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - `ConvocatoriasFia.Coincide`, el criterio con que `Resolver` reconoce la convocatoria de un programa, ahora público.
 
 ### Corregido
+- Las fechas del catálogo (`revisado`, `abre`, `cierra`) se leen siempre como `yyyy-MM-dd` con cultura invariante, en un solo lugar. Antes dependían de la cultura del proceso: con `ar-SA` el catálogo no cargaba y con `th-TH` los 29 programas salían vencidos. Una fecha que no esté en ese formato (por ejemplo `03/04/2026`) hace fallar la carga del catálogo, en vez de leerse distinto según el equipo (#11).
 - `ConvocatoriasFia.Parsear` ya no lanza una excepción por una fecha que no existe («31 de junio», «0 de junio»): esa fecha se lee como ilegible y el resto de la lista se conserva. También reconoce «setiembre» como septiembre; antes dejaba el inicio o el cierre sin fecha.
 - `CalendarioSercotec`: una convocatoria abierta cuyo enlace de «Postular» se descarta (http, otro subdominio o sin botón) ya no desaparece del calendario. `Parsear` la conserva como abierta con `UrlPostular` vacío y `Resolver` informa «Abierta» sin ese enlace, con un texto que manda a confirmar en el sitio de Sercotec; antes, si había otras convocatorias legibles, decía «Fuera de plazo». El filtro de enlaces no cambia (#12).
 - FIA reconoce el día de inicio o cierre aunque una etiqueta de formato separe sus cifras. Antes podía mostrar una convocatoria abierta antes de tiempo.
