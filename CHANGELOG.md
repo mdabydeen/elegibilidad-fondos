@@ -13,6 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ### Corregido
 - `ConvocatoriasFia.Parsear` ya no lanza una excepción por una fecha que no existe («31 de junio», «0 de junio»): esa fecha se lee como ilegible y el resto de la lista se conserva. También reconoce «setiembre» como septiembre; antes dejaba el inicio o el cierre sin fecha.
+- `CalendarioSercotec`: una convocatoria abierta cuyo enlace de «Postular» se descarta (http, otro subdominio o sin botón) ya no desaparece del calendario. `Parsear` la conserva como abierta con `UrlPostular` vacío y `Resolver` informa «Abierta» sin ese enlace, con un texto que manda a confirmar en el sitio de Sercotec; antes, si había otras convocatorias legibles, decía «Fuera de plazo». El filtro de enlaces no cambia (#12).
 - FIA reconoce el día de inicio o cierre aunque una etiqueta de formato separe sus cifras. Antes podía mostrar una convocatoria abierta antes de tiempo.
 - `ConvocatoriasFia` reconoce la fecha y la hora de cierre aunque haya un espacio antes de los dos puntos en «CIERRE :».
 - `ConvocatoriasFia` reconoce también la fecha de inicio aunque haya un espacio antes de los dos puntos en «INICIO :». Sin esto, una convocatoria con el cierre legible se mostraba abierta antes de abrir.
