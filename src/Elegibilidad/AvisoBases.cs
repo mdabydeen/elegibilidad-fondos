@@ -47,7 +47,7 @@ public static class AvisosBases
     /// </summary>
     public static IReadOnlyList<AvisoBases> Calcular(Programa p, IEnumerable<ConvocatoriaFechada> convocatorias)
     {
-        var revisado = DateOnly.Parse(p.Revisado, CultureInfo.InvariantCulture);
+        var revisado = Fechas.Leer(p.Revisado);
         return convocatorias.Where(c => c.ProgramaId == p.Id && c.Inicio > revisado)
             .Select(c => new AvisoBases(c.Nombre, c.Region, c.Inicio, revisado)).OrderBy(a => a.Inicio).ThenBy(a => a.Region).ToList();
     }

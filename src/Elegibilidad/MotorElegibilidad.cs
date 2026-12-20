@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -115,9 +116,9 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
         foreach (var p in lista)
         {
             if (!ids.Add(p.Id)) throw new InvalidDataException($"Programa repetido en el catálogo: {p.Id}.");
-            if (!DateOnly.TryParse(p.Revisado, out var revisado)) throw new InvalidDataException($"Fecha de revisión inválida en {p.Id}: «{p.Revisado}».");
+            if (!Fechas.TryLeer(p.Revisado, out var revisado)) throw new InvalidDataException($"Fecha de revisión inválida en {p.Id}: «{p.Revisado}».");
             // Una apertura escrita en el catálogo después de su revisión es una convocatoria cuyas bases nadie comparó con las reglas.
-            if (DateOnly.TryParse(p.Ventana?.Abre, out var abre) && abre > revisado)
+            if (Fechas.TryLeer(p.Ventana?.Abre, out var abre) && abre > revisado)
                 throw new InvalidDataException($"En {p.Id} la convocatoria abre el {abre:yyyy-MM-dd}, después de la revisión ({p.Revisado}): revisa las reglas contra sus bases y actualiza «revisado».");
             // Un programa sin requisitos que se puedan medir con el perfil (por ejemplo, uno de acompañamiento municipal sin dinero) puede tener la lista vacía: su ficha explica lo que se exige.
             var reglas = new HashSet<string>(StringComparer.Ordinal);
@@ -143,7 +144,7 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
     /// Con <paramref name="avisarDiasAntes"/> = 0 solo salen los ya vencidos.
     /// </summary>
     public IReadOnlyList<RevisionPendiente> RevisionesPendientes(DateOnly hoy, int avisarDiasAntes = 0) =>
-        Catalogo.Select(p => { var vence = DateOnly.Parse(p.Revisado).AddDays(DiasVigenciaRevision); return new RevisionPendiente(p, vence, vence.DayNumber - hoy.DayNumber); })
+        Catalogo.Select(p => { var vence = Fechas.Leer(p.Revisado).AddDays(DiasVigenciaRevision); return new RevisionPendiente(p, vence, vence.DayNumber - hoy.DayNumber); })
             .Where(x => x.DiasRestantes <= avisarDiasAntes).OrderBy(x => x.DiasRestantes).ThenBy(x => x.Programa.Nombre).ToList();
 
     private static readonly HashSet<string> Operadores = ["eq", "gte", "lte", "gt", "lt"];
@@ -220,8 +221,23 @@ public record Ventana(string Tipo, string? Abre = null, string? Cierra = null, s
         if (Tipo == "permanente") return EstadoPostulacion.Permanente;
         // «fia» usa estas mismas fechas solo como respaldo cuando no se puede consultar la API de FIA.
         if (Tipo != "fechas" && Tipo != "fia") return EstadoPostulacion.Desconocida;
-        if (DateOnly.TryParse(Abre, out var a) && hoy < a) return EstadoPostulacion.Proxima;
-        if (DateOnly.TryParse(Cierra, out var c)) return hoy <= c ? EstadoPostulacion.Abierta : EstadoPostulacion.Cerrada;
+        if (Fechas.TryLeer(Abre, out var a) && hoy < a) return EstadoPostulacion.Proxima;
+        if (Fechas.TryLeer(Cierra, out var c)) return hoy <= c ? EstadoPostulacion.Abierta : EstadoPostulacion.Cerrada;
         return EstadoPostulacion.Desconocida;
     }
+}
+
+/// <summary>
+/// Única lectura de las fechas del catálogo: <c>yyyy-MM-dd</c> con cultura invariante, para que el mismo <c>fondos.json</c>
+/// dé el mismo resultado con cualquier cultura del proceso (por ejemplo <c>th-TH</c> o <c>ar-SA</c>, cuyos calendarios no son el gregoriano).
+/// </summary>
+internal static class Fechas
+{
+    public const string Formato = "yyyy-MM-dd";
+
+    public static bool TryLeer(string? texto, out DateOnly fecha) =>
+        DateOnly.TryParseExact(texto, Formato, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha);
+
+    public static DateOnly Leer(string? texto) =>
+        TryLeer(texto, out var fecha) ? fecha : throw new FormatException($"Fecha inválida «{texto}»: se espera {Formato}.");
 }
