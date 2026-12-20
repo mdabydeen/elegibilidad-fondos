@@ -26,6 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Seguridad: lo mismo para FIA, cuyo enlace de postulación debe ser de `fia.cl` o de un subdominio; antes se aceptaba, por ejemplo, `sofia.cl`.
 - `ConvocatoriasFia.Resolver`, con más de una convocatoria del mismo programa, ya no elige solo la de cierre más tardío (informaba «Próxima» aunque hubiera otra abierta hoy). Ahora elige la abierta hoy (si hay varias, la que cierra antes), después la próxima que abre antes y, si no hay ninguna, la que cerró más recientemente (#14).
 - `ConvocatoriasFia` muestra la hora de cierre que dice la convocatoria (nueva propiedad `HoraCierre`) en vez de afirmar siempre «a las 15:00»; si el texto no dice la hora, no se muestra ninguna.
+- `CalendarioSercotec.Resolver`, con varias convocatorias próximas del mismo programa, ya no informa la primera que aparece en el HTML: ordena por fecha de inicio (la misma lectura de `AvisosBases`, con o sin hora), deja al final las de fecha ilegible e informa la que abre antes en todo el país. Si otras regiones tienen fecha, el texto dice cuántas más (#17).
 
 ### Documentación
 - CONTRIBUTING: se pide no dejar líneas de coautoría ni firmas de herramientas en los *commits* ni en la descripción del *pull request*; en el historial solo figuran personas como autoras (`82b5b31`).

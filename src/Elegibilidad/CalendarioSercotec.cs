@@ -105,9 +105,16 @@ public static partial class CalendarioSercotec
             return new(EstadoPostulacion.Abierta, $"Hay {abiertas.Count} convocatoria(s) abierta(s) en el calendario oficial de Sercotec.{aviso}",
                 conEnlace.Select(c => new Enlace($"Postular · {c.Region}" + (c.Titulo.Length > 0 ? $" · {c.Titulo}" : ""), c.UrlPostular)).ToList());
         }
-        var proxima = mias.FirstOrDefault(c => !c.Abierta);
-        if (proxima is not null)
-            return new(EstadoPostulacion.Proxima, $"Próxima convocatoria: abre el {proxima.Inicio} ({proxima.Region}).", []);
+        // La próxima es la que abre antes en todo el país (el perfil no tiene región). Las de fecha ilegible van al final; a igual fecha, gana la primera del HTML.
+        var proximas = mias.Where(c => !c.Abierta).Select(c => (C: c, Inicio: AvisosBases.InicioSercotec(c.Inicio)))
+            .OrderBy(x => x.Inicio is null).ThenBy(x => x.Inicio).ToList();
+        if (proximas.Count > 0)
+        {
+            var proxima = proximas[0].C;
+            var otras = proximas.Skip(1).Where(x => x.Inicio is not null && x.C.Region != proxima.Region).Select(x => x.C.Region).Distinct().Count();
+            var mas = otras switch { 0 => "", 1 => " 1 región más tiene fecha.", _ => $" {otras} regiones más tienen fecha." };
+            return new(EstadoPostulacion.Proxima, $"Próxima convocatoria: abre el {proxima.Inicio} ({proxima.Region}).{mas}", []);
+        }
         return new(EstadoPostulacion.Cerrada, "Fuera de plazo: no hay convocatorias abiertas de este programa en el calendario oficial de Sercotec.", []);
     }
 }
