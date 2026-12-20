@@ -23,6 +23,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Un calendario de Sercotec sin ninguna convocatoria legible (página de mantención, formato cambiado) deja los programas en estado «desconocido»; antes los mostraba como «cerrados».
 - Seguridad: el enlace de postulación de Sercotec debe ser de `sercotec.cl` o de un subdominio; antes se aceptaba cualquier dominio terminado en esas letras (por ejemplo `evilsercotec.cl`).
 - Seguridad: lo mismo para FIA, cuyo enlace de postulación debe ser de `fia.cl` o de un subdominio; antes se aceptaba, por ejemplo, `sofia.cl`.
+- `ConvocatoriasFia.Resolver`, con más de una convocatoria del mismo programa, ya no elige solo la de cierre más tardío (informaba «Próxima» aunque hubiera otra abierta hoy). Ahora elige la abierta hoy (si hay varias, la que cierra antes), después la próxima que abre antes y, si no hay ninguna, la que cerró más recientemente (#14).
 - `ConvocatoriasFia` muestra la hora de cierre que dice la convocatoria (nueva propiedad `HoraCierre`) en vez de afirmar siempre «a las 15:00»; si el texto no dice la hora, no se muestra ninguna.
 
 ### Documentación
