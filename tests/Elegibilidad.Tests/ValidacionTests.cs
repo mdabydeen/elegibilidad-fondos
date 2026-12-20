@@ -50,6 +50,109 @@ public class ValidacionTests
         MotorElegibilidad.DesdeJson(ConVentana("2026-10-20")); // el mismo día de la revisión se acepta
     }
 
+    // Un programa con la ventana dada (JSON del objeto «ventana»), para las validaciones de la ventana (issue #15).
+    private static string ConVentanaJson(string ventana) =>
+        "[" + Prog().Replace("\"reglas\":[]", "\"reglas\":[],\"ventana\":" + ventana) + "]";
+
+    [Fact]
+    public void Una_ventana_con_apertura_ilegible_se_rechaza_en_vez_de_dar_Abierta()
+    {
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(
+            ConVentanaJson("""{"tipo":"fechas","abre":"2027-13-40","cierra":"2026-12-01"}""")));
+        Assert.Contains("p1", ex.Message);
+        Assert.Contains("2027-13-40", ex.Message);
+    }
+
+    [Fact]
+    public void Un_cierre_ilegible_se_rechaza()
+    {
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(
+            ConVentanaJson("""{"tipo":"fechas","abre":"2026-09-01","cierra":"31/12/2026"}""")));
+        Assert.Contains("p1", ex.Message);
+        Assert.Contains("31/12/2026", ex.Message);
+    }
+
+    [Fact]
+    public void Un_tipo_de_ventana_mal_escrito_se_rechaza()
+    {
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(
+            ConVentanaJson("""{"tipo":"fecha","abre":"2026-09-01","cierra":"2026-12-01"}""")));
+        Assert.Contains("p1", ex.Message);
+        Assert.Contains("fecha", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("fechas")]
+    [InlineData("fia")]
+    [InlineData("externo")]
+    [InlineData("permanente")]
+    public void Los_cuatro_tipos_de_ventana_se_aceptan(string tipo) =>
+        MotorElegibilidad.DesdeJson(ConVentanaJson($$$"""{"tipo":"{{{tipo}}}"}"""));
+
+    [Fact]
+    public void Una_ventana_que_cierra_antes_de_abrir_se_rechaza()
+    {
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(
+            ConVentanaJson("""{"tipo":"fechas","abre":"2026-09-01","cierra":"2026-08-01"}""")));
+        Assert.Contains("p1", ex.Message);
+        MotorElegibilidad.DesdeJson(ConVentanaJson("""{"tipo":"fechas","abre":"2026-08-01","cierra":"2026-08-01"}""")); // abre == cierra se acepta
+    }
+
+    [Fact]
+    public void Un_programa_sin_reglas_da_InvalidDataException_y_la_lista_vacia_sigue_valiendo()
+    {
+        var sinReglas = """[{"id":"p1","nombre":"P","revisado":"2026-10-20"}]""";
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(sinReglas));
+        Assert.Contains("p1", ex.Message);
+        Assert.Empty(MotorElegibilidad.DesdeJson(Json()).Catalogo[0].Reglas);
+    }
+
+    [Fact]
+    public void Un_programa_sin_id_o_con_id_vacio_se_rechaza_con_un_mensaje_que_lo_dice()
+    {
+        var nulo = """[{"id":null,"nombre":"Sin id","revisado":"2026-10-20","reglas":[]}]""";
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(nulo));
+        Assert.Contains("Sin id", ex.Message);
+        Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(Json(id: "  ")));
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("fuente")]
+    [InlineData("texto")]
+    [InlineData("siFalla")]
+    public void Una_regla_sin_un_campo_obligatorio_se_rechaza_nombrando_programa_y_campo(string campo)
+    {
+        var sin = Regla().Replace($"\"{campo}\":", $"\"x{campo}\":"); // el campo no viene
+        var ex = Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(Json(sin)));
+        Assert.Contains("p1", ex.Message);
+        Assert.Contains(campo, ex.Message);
+
+        var valor = new Dictionary<string, string> { ["id"] = "r1", ["fuente"] = "https://x.cl", ["texto"] = "t", ["siFalla"] = "s" }[campo];
+        var vacio = Regla().Replace($"\"{campo}\":\"{valor}\"", $"\"{campo}\":\" \""); // el campo viene en blanco
+        Assert.Throws<InvalidDataException>(() => MotorElegibilidad.DesdeJson(Json(vacio)));
+    }
+
+    [Fact]
+    public void Un_catalogo_sin_ficha_ni_ventana_sigue_cargando()
+    {
+        var p = MotorElegibilidad.DesdeJson(Json(Regla())).Catalogo.Single();
+        Assert.Null(p.Ficha);
+        Assert.Null(p.Ventana);
+    }
+
+    [Fact]
+    public void Las_29_fichas_actuales_pasan_las_validaciones()
+    {
+        var motor = CatalogoFondos.Cargar();
+        Assert.Equal(29, motor.Catalogo.Count);
+        Assert.All(motor.Catalogo, p =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.Id));
+            Assert.All(p.Reglas, r => Assert.All(new[] { r.Id, r.Fuente, r.Texto, r.SiFalla }, c => Assert.False(string.IsNullOrWhiteSpace(c))));
+        });
+    }
+
     [Fact]
     public void Todos_los_campos_del_catalogo_real_son_conocidos()
     {
