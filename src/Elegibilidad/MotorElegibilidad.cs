@@ -115,8 +115,11 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var p in lista)
         {
+            if (string.IsNullOrWhiteSpace(p.Id)) throw new InvalidDataException($"Hay un programa sin «id» en el catálogo (nombre: «{p.Nombre}»).");
             if (!ids.Add(p.Id)) throw new InvalidDataException($"Programa repetido en el catálogo: {p.Id}.");
             if (!Fechas.TryLeer(p.Revisado, out var revisado)) throw new InvalidDataException($"Fecha de revisión inválida en {p.Id}: «{p.Revisado}».");
+            if (p.Reglas is null) throw new InvalidDataException($"Falta «reglas» en {p.Id} (puede ser una lista vacía).");
+            if (p.Ventana is { } v) ValidarVentana(p.Id, v);
             // Una apertura escrita en el catálogo después de su revisión es una convocatoria cuyas bases nadie comparó con las reglas.
             if (Fechas.TryLeer(p.Ventana?.Abre, out var abre) && abre > revisado)
                 throw new InvalidDataException($"En {p.Id} la convocatoria abre el {abre:yyyy-MM-dd}, después de la revisión ({p.Revisado}): revisa las reglas contra sus bases y actualiza «revisado».");
@@ -124,6 +127,9 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
             var reglas = new HashSet<string>(StringComparer.Ordinal);
             foreach (var r in p.Reglas)
             {
+                if (string.IsNullOrWhiteSpace(r.Id)) throw new InvalidDataException($"Hay una regla sin «id» en {p.Id}.");
+                foreach (var (campo, valor) in new[] { ("fuente", r.Fuente), ("texto", r.Texto), ("siFalla", r.SiFalla) })
+                    if (string.IsNullOrWhiteSpace(valor)) throw new InvalidDataException($"Falta «{campo}» en la regla {p.Id}/{r.Id}.");
                 if (!reglas.Add(r.Id)) throw new InvalidDataException($"Regla repetida en {p.Id}: {r.Id}.");
                 if (!Operadores.Contains(r.Op) || (r.Cuando is { } c && !Operadores.Contains(c.Op)))
                     throw new InvalidDataException($"Operador desconocido en {p.Id}/{r.Id}.");
@@ -134,6 +140,19 @@ public class MotorElegibilidad(IReadOnlyList<Programa> catalogo)
         // Los saltos de línea no cuentan: el mismo catálogo da la misma versión en Windows y en Linux.
         var huella = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json.Replace("\r", ""))))[..12].ToLowerInvariant();
         return new MotorElegibilidad(lista) { VersionCatalogo = huella };
+    }
+
+    private static readonly HashSet<string> TiposVentana = ["fechas", "fia", "externo", "permanente"];
+
+    private static void ValidarVentana(string programa, Ventana v)
+    {
+        if (v.Tipo is null || !TiposVentana.Contains(v.Tipo))
+            throw new InvalidDataException($"Tipo de ventana desconocido en {programa}: «{v.Tipo}» (se esperaba {string.Join(", ", TiposVentana)}).");
+        // Una fecha escrita pero ilegible no se salta: haría pasar la ventana por abierta o cerrada sin que nadie lo note.
+        if (v.Abre is not null && !Fechas.TryLeer(v.Abre, out _)) throw new InvalidDataException($"Fecha de apertura inválida en {programa}: «{v.Abre}» (se espera yyyy-MM-dd).");
+        if (v.Cierra is not null && !Fechas.TryLeer(v.Cierra, out _)) throw new InvalidDataException($"Fecha de cierre inválida en {programa}: «{v.Cierra}» (se espera yyyy-MM-dd).");
+        if (Fechas.TryLeer(v.Abre, out var abre) && Fechas.TryLeer(v.Cierra, out var cierra) && abre > cierra)
+            throw new InvalidDataException($"En {programa} la ventana abre el {v.Abre}, después de su cierre ({v.Cierra}).");
     }
 
     /// <summary>Un programa cuya revisión contra las bases oficiales vence (o venció) y hay que repetir.</summary>
