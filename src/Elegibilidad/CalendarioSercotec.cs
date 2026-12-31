@@ -71,19 +71,11 @@ public static partial class CalendarioSercotec
         catch (JsonException) { return ""; }
     }
 
-    private static string Normalizar(string s)
-    {
-        var sb = new System.Text.StringBuilder();
-        foreach (var ch in s.Normalize(System.Text.NormalizationForm.FormD))
-            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(ch);
-        return sb.ToString().ToLowerInvariant();
-    }
-
-    /// <summary>¿Esta convocatoria es del programa descrito por la ventana? Se compara el título y el instrumento con las claves (y exclusiones) del catálogo.</summary>
+    /// <summary>¿Esta convocatoria es del programa descrito por la ventana? Se compara el título y el instrumento con las claves (y exclusiones) del catálogo, por palabra completa.</summary>
     public static bool Coincide(ConvocatoriaSercotec c, Ventana v)
     {
-        var t = Normalizar(c.Titulo + " " + c.Instrumento);
-        return (v.Claves ?? []).Any(k => t.Contains(Normalizar(k))) && !(v.Excluir ?? []).Any(k => t.Contains(Normalizar(k)));
+        var t = c.Titulo + " " + c.Instrumento;
+        return (v.Claves ?? []).Any(k => Palabras.Contiene(t, k)) && !(v.Excluir ?? []).Any(k => Palabras.Contiene(t, k));
     }
 
     /// <summary>

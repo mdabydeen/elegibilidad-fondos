@@ -83,9 +83,9 @@ public static partial class ConvocatoriasFia
         return res;
     }
 
-    /// <summary>¿Esta convocatoria es del programa descrito por la ventana? Se busca alguna de las claves en la dirección (slug) o el título.</summary>
+    /// <summary>¿Esta convocatoria es del programa descrito por la ventana? Se busca alguna de las claves, por palabra completa, en la dirección (slug) o el título.</summary>
     public static bool Coincide(ConvocatoriaFia c, Ventana v) =>
-        (v.Claves ?? []).Any(k => (c.Slug + " " + c.Titulo).ToLowerInvariant().Contains(k.ToLowerInvariant()));
+        (v.Claves ?? []).Any(k => Palabras.Contiene(c.Slug + " " + c.Titulo, k));
 
     /// <summary>
     /// Estado de un programa de tipo «fia»: se busca la convocatoria cuyo título o dirección contiene alguna de las claves y se compara con <paramref name="hoy"/> (hora de Chile).
